@@ -140,6 +140,33 @@ Other executable statements, unsupported interpolation, and unsupported escapes
 raise errors containing the source name, line, and column. Templates are never
 evaluated as code. No `eval`, `Function`, or Perl subprocess is used by the package.
 
+## Rolldown usage
+
+To properly bundle the text modules, you may need to enable the experimental `importAttributes` option in your `rolldown.config.ts`:
+
+```ts
+import { defineConfig } from "rolldown";
+
+export default defineConfig({
+  experimental: {
+    importAttributes: true,
+  },
+});
+```
+
+## Vite usage
+
+Vite doesn't properly support text modules yet, you will need to import the cow files using Vite's `?raw` query parameter:
+
+```ts
+import { say } from "@afcms/cowsay-ng/core";
+import sheep from "@afcms/cowsay-ng/cows/sheep.cow?raw";
+
+console.log(say("Hello, World!", { cow: sheep }));
+```
+
+For reference, see [Rolldown](https://github.com/rolldown/rolldown/discussions/11217) and [Vite](https://github.com/vitejs/vite/discussions/18534)'s issue trackers.
+
 ## Development
 
 Use Node.js 26 and pnpm.
