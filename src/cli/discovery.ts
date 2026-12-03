@@ -92,8 +92,7 @@ export async function discover(directory: string): Promise<string[]> {
         continue;
       }
 
-      const isCowFile = entry.isFile() || (entry.isSymbolicLink() && (await isFile(path)));
-      if (isCowFile) {
+      if (entry.isFile() || (entry.isSymbolicLink() && (await isFile(path)))) {
         names.push(name.slice(0, -4));
       }
     }

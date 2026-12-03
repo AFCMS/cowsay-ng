@@ -71,6 +71,7 @@
     "build": "tsdown",
     "dev": "tsdown --watch",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "check:package": "node scripts/check-package.ts",
@@ -96,7 +97,7 @@
     "oxlint-tsgolint": "^7.0.2009",
     "publint": "^0.3.25",
     "tsdown": "^0.23.8",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.0-beta",
     "vitest": "^5.1.2"
   },
   "devEngines": {

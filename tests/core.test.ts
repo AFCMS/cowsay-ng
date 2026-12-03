@@ -98,6 +98,14 @@ assert.throws(() => compileCow(${JSON.stringify(prefix)} + " ".repeat(100_000) +
     );
   });
   it.each([
+    ["\\x{}", "Invalid numeric escape"],
+    ["\\x{d800}", "Invalid Unicode escape"],
+    ["\\x{110000}", "Invalid Unicode escape"],
+  ])("diagnoses malformed escape %s at the backslash", (escape, message) => {
+    const source = `$the_cow = <<EOC;\r\nx ${escape}\r\nEOC\r\n`;
+    expect(() => compileCow(source, "bad-escape.cow")).toThrow(`bad-escape.cow:2:3: ${message}`);
+  });
+  it.each([
     'system("whoami");\n$the_cow = <<EOC;\nx\nEOC\n',
     '$the_cow = <<EOC;\nx\nEOC\nsystem("whoami");',
     "$the_cow = `whoami`;",

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { say as saySync } from "../src/core.ts";
 import defaultCow from "../src/cows/default.ts";
 import { list, loadCow, say, think } from "../src/index.ts";
-import type { CowName } from "../src/index.ts";
+import type { CowName, Options } from "../src/index.ts";
 
 describe("lazy public API", () => {
   it("returns sorted immutable names", () => {
@@ -38,6 +38,11 @@ describe("lazy public API", () => {
     );
     await expect(say("hi", { random: 1 as unknown as boolean })).rejects.toThrow("boolean");
     await expect(say(null as unknown as string)).rejects.toThrow("text must be a string");
+  });
+  it.each([null, "default"])("rejects non-object options %j", async (options) => {
+    await expect(say("hi", options as unknown as Options)).rejects.toThrow(
+      "options must be an object",
+    );
   });
   it("chooses random cows from names", async () => {
     const spy = vi.spyOn(Math, "random").mockReturnValue(0);

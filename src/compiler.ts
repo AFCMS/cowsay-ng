@@ -246,7 +246,7 @@ function compileTemplate(
       } else if (character === "@" && body[i + 1] === "+") {
         // bill.cow interpolates Perl's empty @+ match-offset array.
         i += 2;
-      } else if (character === "@" && arrayInterpolationPattern.test(body[i + 1] ?? "")) {
+      } else if (character === "@" && arrayInterpolationPattern.test(body.charAt(i + 1))) {
         fail(offset + i, "Unsupported array interpolation; escape literal at-signs");
       } else {
         literal += character;

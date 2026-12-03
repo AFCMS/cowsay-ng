@@ -175,6 +175,7 @@ Use Node.js 26 and pnpm.
 pnpm install
 pnpm build
 pnpm test
+pnpm test:coverage
 pnpm typecheck
 pnpm lint
 pnpm format:check
@@ -182,6 +183,13 @@ pnpm check:package
 ```
 
 Builds and tests use checked-in data and need no downloads or Perl.
+
+Run `pnpm test:coverage` on Linux, as CI does, to include the POSIX cow discovery
+tests. It requires 100% of statements, branches, functions, and lines in the
+library and CLI source. Type declarations, generated cow modules and catalog,
+and executable shims are excluded. The packed-package checks load every
+generated cow and run both shims.
+
 Regenerate cow modules with `pnpm cows:generate`; use `pnpm cows:download` to
 refresh the [pinned artwork snapshot](./scripts/cows-snapshot.json).
 `pnpm unicode:generate` refreshes width tables, and `pnpm fixtures:generate`

@@ -2,7 +2,10 @@ import { readFile } from "node:fs/promises";
 
 import { defineConfig } from "vitest/config";
 
+import metadata from "./package.json" with { type: "json" };
+
 export default defineConfig({
+  define: { PACKAGE_VERSION: JSON.stringify(metadata.version) },
   plugins: [
     {
       name: "cow-text-fixtures",
@@ -17,5 +20,13 @@ export default defineConfig({
       },
     },
   ],
-  test: { pool: "threads" },
+  test: {
+    pool: "threads",
+    coverage: {
+      include: ["src/**/*.ts"],
+      // The packed-package checks exercise the executable shims and load every generated cow.
+      exclude: ["src/**/*.d.ts", "src/bin/**", "src/catalog.ts", "src/cows/**"],
+      thresholds: { 100: true },
+    },
+  },
 });

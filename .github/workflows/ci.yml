@@ -47,8 +47,8 @@ jobs:
       - name: Format check
         run: pnpm run format:check
 
-      - name: Tests
-        run: pnpm run test
+      - name: Tests and coverage
+        run: pnpm run test:coverage
 
       - name: Packed Package Checks
         run: pnpm run check:package

@@ -1,11 +1,13 @@
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, delimiter } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { parseCliArgs } from "../src/cli/args.ts";
 import { cowPath, definedCows, discover, selectCow, resolveCow } from "../src/cli/discovery.ts";
+
+vi.mock("node:fs/promises", { spy: true });
 
 describe("Perl option adapter", () => {
   it("supports grouping, attached values, and the fixed face precedence", () => {
@@ -90,8 +92,8 @@ describe("prefix-relative cow discovery", () => {
       const configured = join(prefix, "configured");
       const user = join(prefix, "user");
       await Promise.all(
-        [site, join(bundled, "truecolor"), config, configured, user].map((path) =>
-          mkdir(path, { recursive: true }),
+        [site, join(bundled, "truecolor"), join(config, "directory.path"), configured, user].map(
+          (path) => mkdir(path, { recursive: true }),
         ),
       );
       await Promise.all(
@@ -103,26 +105,71 @@ describe("prefix-relative cow discovery", () => {
           [join(configured, "added.cow"), "added"],
           [join(user, "user.cow"), "user"],
           [join(config, "10-extra.path"), configured + "\n"],
+          [join(config, "20-user.path"), user],
           [join(config, "ignored.txt"), "/should-not-appear"],
         ].map(([path, content]) => writeFile(path!, content!)),
       );
-      const paths = await cowPath(prefix, { COWPATH: [user, site].join(delimiter) });
+      const paths = await cowPath(prefix, { COWPATH: [user, "", site].join(delimiter) });
       expect(paths).toEqual([site, bundled, configured, user]);
       expect(await cowPath(prefix, { COWPATH: user, COWSAY_ONLY_COWPATH: "1" })).toEqual([user]);
       expect(await cowPath(prefix, { COWSAY_ONLY_COWPATH: "1" })).toEqual([
         site,
         bundled,
         configured,
+        user,
       ]);
       expect(await definedCows(paths)).toEqual(["added", "same", "truecolor/rgb", "user"]);
       expect(await resolveCow("same", paths)).toBe(join(site, "same.cow"));
       expect(await resolveCow("same.cow", paths)).toBe(join(site, "same.cow"));
       expect(await resolveCow("exact", paths)).toBe(join(bundled, "exact"));
       expect(await selectCow(join(user, "user.cow"), paths)).toBe(join(user, "user.cow"));
+      expect(await selectCow("truecolor/rgb", [join(bundled, "exact"), ...paths])).toBe(
+        join(bundled, "truecolor/rgb.cow"),
+      );
       expect(await discover(join(prefix, "missing"))).toEqual([]);
+      expect(await discover(join(bundled, "exact"))).toEqual([]);
       await expect(resolveCow("missing", paths)).rejects.toThrow("Could not find cowfile");
     } finally {
       await rm(prefix, { recursive: true, force: true });
     }
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "lists file aliases without following directory links or dangling links",
+    async () => {
+      const directory = await mkdtemp(join(tmpdir(), "cowsay-links-"));
+      try {
+        await mkdir(join(directory, "nested"));
+        await writeFile(join(directory, "nested", "target.cow"), "");
+        await symlink("nested/target.cow", join(directory, "alias.cow"), "file");
+        await symlink("nested", join(directory, "directory.cow"), "dir");
+        await symlink("missing.cow", join(directory, "dangling.cow"), "file");
+
+        expect(await discover(directory)).toEqual(["alias", "nested/target"]);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "uses system configuration for a /usr installation",
+    async () => {
+      vi.mocked(readdir).mockResolvedValueOnce([]);
+
+      await cowPath("/usr", {});
+
+      expect(readdir).toHaveBeenLastCalledWith("/etc/cowsay/cowpath.d");
+    },
+  );
+
+  it("does not mistake filesystem errors for missing cows or configuration", async () => {
+    const denied = Object.assign(new Error("permission denied"), { code: "EACCES" });
+    vi.mocked(stat).mockRejectedValueOnce(denied);
+    await expect(selectCow("default.cow", [])).rejects.toBe(denied);
+    vi.mocked(readdir).mockRejectedValueOnce(denied);
+    await expect(discover("unreadable")).rejects.toBe(denied);
+    vi.mocked(readdir).mockRejectedValueOnce(denied);
+    await expect(cowPath("unreadable", {})).rejects.toBe(denied);
   });
 });
